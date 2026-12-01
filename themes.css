@@ -389,10 +389,13 @@ button.coin-chip:active { transform: translateY(2px); box-shadow: none; }
 /* ---------- Pion immobilisé ---------- */
 .board .cell.frozen .stone { filter: saturate(0.35) brightness(0.85); }
 .board .cell.frozen::before {
-  content: "🧊";
+  content: "🧊" attr(data-frozen);
   position: absolute;
   top: 1px;
   right: 2px;
+  font-weight: 900;
+  color: #dff4ff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
   z-index: 3;
   font-size: clamp(14px, 3.6vw, 22px);
   line-height: 1;
