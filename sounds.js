@@ -126,6 +126,12 @@
       [G4, C5, D5, E5, G5, E5, G5, C6].forEach((f, i) => mbira(f, 0.2 + i * 0.16, 0.24));
       for (let i = 0; i < 8; i++) shaker(i * 0.2, 0.12);
     },
+    // Pion immobilisé : note de mbira qui tombe puis tambour sourd
+    freeze: () => {
+      mbira(C6, 0, 0.18);
+      mbira(G4, 0.12, 0.2);
+      drum(0.22, 85, 0.4);
+    },
     // Match nul : deux notes égales puis un tambour doux
     draw: () => {
       mbira(E5, 0, 0.2);
