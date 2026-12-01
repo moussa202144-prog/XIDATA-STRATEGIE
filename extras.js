@@ -441,11 +441,13 @@
      Anti-répétition : un pion qui répète le même mouvement est immobilisé
      - il reste sur le plateau mais ne peut plus bouger (ni capturer)
      - son propriétaire continue avec ses autres pions
+     - après 2 tours de son propriétaire, le pion redevient mobile
      - jamais s'il ne lui reste qu'un pion, ni si ses autres pions sont déjà immobiles ou bloqués
      - aucun match nul à cause de la répétition
      ===================================================== */
   const FREEZE_AFTER = 4; // coups consécutifs d'un même pion qui fait la navette entre 2 cases
-  const newTracker = () => ({ prev: null, trail: { white: [], black: [] }, frozen: new Set(), owner: {} });
+  const FREEZE_TURNS = 2; // tours de son propriétaire pendant lesquels le pion reste immobilisé
+  const newTracker = () => ({ prev: null, trail: { white: [], black: [] }, frozen: new Set(), owner: {}, left: {} });
   const trackers = { classic: newTracker(), custom: newTracker() };
   window.xidataFrozen = trackers.classic.frozen; // lu par les coups de game.js (Mode 1)
   let classicMobility = null;
@@ -471,6 +473,7 @@
     tr.trail = { white: [], black: [] };
     tr.frozen.clear();
     tr.owner = {};
+    tr.left = {};
     syncFrozen(A);
   }
   const sameBoard = (a, b) => a.every((v, i) => v === b[i]);
@@ -482,9 +485,10 @@
     if (!A.canOthersMove(color, index)) return;   // exception 2 : les autres pions sont immobiles ou bloqués
     tr.frozen.add(index);
     tr.owner[index] = color;
+    tr.left[index] = FREEZE_TURNS;
     tr.trail[color] = [];
     syncFrozen(A);
-    announce({ text: "IMMOBILISÉ !", sub: "Ce pion répète le même coup : il ne bouge plus", sticker: "🧊", tone: "freeze" }, 3000);
+    announce({ text: "IMMOBILISÉ !", sub: "Ce pion répète le même coup : il ne bouge plus pendant " + FREEZE_TURNS + " tours", sticker: "🧊", tone: "freeze" }, 3000);
     if (typeof window.xidataPlaySound === "function") window.xidataPlaySound("freeze");
   }
 
@@ -517,7 +521,27 @@
       countOf(prev, WHITE) === countOf(cur, WHITE) && countOf(prev, BLACK) === countOf(cur, BLACK);
 
     // un pion immobilisé qui a disparu (capturé) n'est plus suivi
-    tr.frozen.forEach(i => { if (cur[i] !== tr.owner[i]) { tr.frozen.delete(i); delete tr.owner[i]; } });
+    tr.frozen.forEach(i => { if (cur[i] !== tr.owner[i]) { tr.frozen.delete(i); delete tr.owner[i]; delete tr.left[i]; } });
+
+    // un tour de plus pour le joueur qui vient de jouer : ses pions immobilisés se rapprochent de leur libération
+    const mover = arrived.length ? cur[arrived[0]] : null;
+    let released = false;
+    if (mover) {
+      tr.frozen.forEach(i => {
+        if (tr.owner[i] !== mover) return;
+        tr.left[i] = (tr.left[i] || FREEZE_TURNS) - 1;
+        if (tr.left[i] <= 0) { // après 2 tours, le pion redevient mobile
+          tr.frozen.delete(i);
+          delete tr.owner[i];
+          delete tr.left[i];
+          released = true;
+        }
+      });
+    }
+    if (released) {
+      announce({ text: "LIBÉRÉ !", sub: "Ce pion peut de nouveau bouger", sticker: "🔓", tone: "win" }, 2000);
+      syncFrozen(A);
+    }
 
     if (!simple) { // capture ou retrait : irréversible, on repart de zéro
       tr.trail = { white: [], black: [] };
@@ -543,6 +567,7 @@
     return {
       frozen: [...tr.frozen],
       owner: { ...tr.owner },
+      left: { ...tr.left },
       trail: { white: tr.trail.white.slice(), black: tr.trail.black.slice() }
     };
   };
@@ -550,10 +575,12 @@
     const tr = trackers[A.mode];
     tr.frozen.clear();
     tr.owner = {};
+    tr.left = {};
     tr.trail = { white: [], black: [] };
     if (motion) {
       motion.frozen.forEach(i => tr.frozen.add(i));
       tr.owner = { ...motion.owner };
+      tr.left = { ...motion.left };
       tr.trail = { white: motion.trail.white.slice(), black: motion.trail.black.slice() };
     }
     tr.prev = A.motionStable() ? A.boardCopy() : null;
@@ -850,7 +877,9 @@
     Array.from(el.children).forEach((cell, i) => {
       cell.classList.toggle("hint-from", !!hint && hint.from === i);
       cell.classList.toggle("hint-to", !!hint && hint.to === i);
-      cell.classList.toggle("frozen", !!marked && marked.has(i)); // pion immobilisé
+      const isFrozen = !!marked && marked.has(i);
+      cell.classList.toggle("frozen", isFrozen); // pion immobilisé
+      cell.setAttribute("data-frozen", isFrozen ? String(trackers[A.mode].left[i] || "") : "");
     });
   }
 
@@ -1217,7 +1246,7 @@
     })
   };
   window.xidataExtras = {
-    tick, motion: { trackers, FREEZE_AFTER, shuttleTimesFor }, coins: () => coins, total: totalCoins, setCoins, settings, profiles, stacks, announce, buyPack, toast,
+    tick, motion: { trackers, FREEZE_AFTER, FREEZE_TURNS, shuttleTimesFor }, coins: () => coins, total: totalCoins, setCoins, settings, profiles, stacks, announce, buyPack, toast,
     adapters: { classic, custom }
   };
 })();
