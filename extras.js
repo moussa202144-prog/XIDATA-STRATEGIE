@@ -36,7 +36,11 @@
       pawns: p.pawns || stored.pawns || "ebony",
       board: p.board || stored.board || "earth",
       timer: Number(p.timer !== undefined ? p.timer : oldTimers[ctx]) || 0,
-      rules: { noBack: (p.rules && p.rules.noBack) || "off", repeat: (p.rules && p.rules.repeat) || "on" }
+      rules: {
+        noBack: (p.rules && p.rules.noBack) || "off",
+        repeat: (p.rules && p.rules.repeat) || "on",
+        pieces: p.rules && Number(p.rules.pieces) === 48 ? 48 : 24 // 24 pions (plateau 5×5) ou 48 pions (plateau 7×7)
+      }
     };
   });
   const settings = { profiles, tab: "ai" };
@@ -55,6 +59,11 @@
     ["off", "Désactivée (les pions peuvent reculer)"],
     ["moves", "Pas de retour arrière (déplacements)"],
     ["all", "Pas de retour arrière (déplacements et captures)"]
+  ];
+
+  const PIECE_OPTIONS = [
+    [24, "24 pions · plateau 5×5 (12 par joueur)"],
+    [48, "48 pions · plateau 7×7 (24 par joueur)"]
   ];
 
   const REPEAT_OPTIONS = [
@@ -257,7 +266,7 @@
       typeof legalMovesForPlayer === "function" &&
       typeof minimaxAi === "function" &&
       typeof showEnd === "function" &&
-      typeof board !== "undefined" && Array.isArray(board) && board.length === 25,
+      typeof board !== "undefined" && Array.isArray(board) && board.length === SIZE * SIZE,
     boardEl: () => $("#board"),
     isAi: () => !!aiMode,
     isOver: () => !!gameOver,
@@ -270,7 +279,7 @@
       [...kings].join(",") + "|" + (pendingSanction ? "s" : ""),
     fresh: () =>
       lastMove === null && captures.black === 0 && captures.white === 0 &&
-      kings.size === 0 && board.filter(Boolean).length === 24,
+      kings.size === 0 && board.filter(Boolean).length === board.length - 1,
     winner: () => (gameOver ? currentPlayer : null),
     level: () => aiDifficulty,
     counts: () => ({
@@ -286,6 +295,9 @@
       if (typeof saveOnlineState === "function") saveOnlineState();
       showEnd("Match nul", "Il reste un pion contre un pion : la partie est déclarée nulle.");
     },
+    // Taille du plateau : 5 (24 pions) ou 7 (48 pions)
+    size: () => SIZE,
+    setSize: n => { setBoardSize(n); newGame(); },
     // Suivi des mouvements (pion immobilisé)
     boardCopy: () => board.slice(),
     motionStable: () => !pendingSanction,
@@ -353,7 +365,7 @@
     api: () => window.__mode2,
     ready() {
       const a = this.api();
-      return !!(a && a.suggest && a.isAi && a.isBusy && a.declareDraw && a.setFrozen && a.othersCanMove);
+      return !!(a && a.suggest && a.isAi && a.isBusy && a.declareDraw && a.setFrozen && a.othersCanMove && a.setSize);
     },
     boardEl: () => $("#customBoard"),
     isAi() { return this.api().isAi(); },
@@ -389,6 +401,9 @@
       return !s.gameOver && s.phase === "play" && s.chain === null && s.bonusPending === 0;
     },
     declareDraw() { this.api().declareDraw(); },
+    // Taille du plateau : 5 (24 pions) ou 7 (48 pions)
+    size() { return this.api().getSize(); },
+    setSize(n) { this.api().setSize(n); },
     // Suivi des mouvements (pion immobilisé)
     boardCopy() { return this.api().get().board.slice(); },
     motionStable() {
@@ -512,7 +527,7 @@
 
     const vacated = [];
     const arrived = [];
-    for (let i = 0; i < 25; i++) {
+    for (let i = 0; i < cur.length; i++) {
       if (prev[i] === cur[i]) continue;
       if (cur[i] === null) vacated.push(i); else arrived.push(i);
     }
@@ -603,11 +618,15 @@
   function rulesFor(ctx) {
     if (ctx === "online" && window.currentRoomRules) {
       // En ligne : les règles de l'hôte. Le pion immobilisé n'existe pas (encore) en ligne.
-      return { noBack: window.currentRoomRules.noBack || "off", repeat: "off" };
+      const room = window.currentRoomRules;
+      return { noBack: room.noBack || "off", repeat: "off", pieces: Number(room.pieces) === 48 ? 48 : 24 };
     }
-    if (ctx === "online") return { noBack: (profiles.online.rules.noBack) || "off", repeat: "off" };
+    if (ctx === "online") {
+      const o = profiles.online.rules;
+      return { noBack: o.noBack || "off", repeat: "off", pieces: o.pieces === 48 ? 48 : 24 };
+    }
     const r = (profiles[ctx] && profiles[ctx].rules) || {};
-    return { noBack: r.noBack || "off", repeat: r.repeat || "on" };
+    return { noBack: r.noBack || "off", repeat: r.repeat || "on", pieces: r.pieces === 48 ? 48 : 24 };
   }
 
   // Mode 1 : on enveloppe les fonctions qui produisent les coups dans game.js
@@ -656,7 +675,7 @@
 
     // Le propriétaire a-t-il un autre pion (non immobilisé) capable de jouer ?
     function movableOthers(state, kingSet, player, except) {
-      for (let j = 0; j < 25; j++) {
+      for (let j = 0; j < state.length; j++) {
         if (j === except || state[j] !== player || tracker.frozen.has(j)) continue;
         if (stateMoves(state, kingSet, j, player).length) return true;
       }
@@ -723,6 +742,13 @@
     };
   }
 
+  // Titre du plateau selon sa taille (5 × 5 ou 7 × 7)
+  function labelBoard(A) {
+    const size = A.size();
+    const title = $(A.mode === "custom" ? "#customGame .board-heading h2" : "#classicGame .board-heading h2");
+    if (title) title.textContent = (A.mode === "custom" ? "Plateau " : "") + size + " × " + size;
+  }
+
   let appliedRuleKey = "";
   let ruleToastShown = false;
   function applyRules(A, ctx) {
@@ -730,10 +756,19 @@
     if (!A.fresh()) { ruleToastShown = false; return; } // on ne change pas les règles en cours de partie
     const r = rulesFor(ctx);
     const mode = r.noBack;
-    const key = A.mode + "|" + ctx + "|" + r.noBack + "|" + r.repeat;
+
+    // Nombre de pions : 24 (plateau 5×5) ou 48 (plateau 7×7). La partie repart à la bonne taille.
+    const wantSize = r.pieces === 48 ? 7 : 5;
+    const followsHost = ctx === "online" && window.currentRoomRole !== "host"; // l'invité reçoit la taille de l'hôte
+    if (!followsHost && A.size() !== wantSize) {
+      A.setSize(wantSize);
+      return;
+    }
+
+    const key = A.mode + "|" + ctx + "|" + r.noBack + "|" + r.repeat + "|" + r.pieces;
     if (key !== appliedRuleKey) {
       appliedRuleKey = key;
-      window.xidataRules = { noBack: r.noBack, repeat: r.repeat };
+      window.xidataRules = { noBack: r.noBack, repeat: r.repeat, pieces: r.pieces };
       if (A.mode === "custom") A.api().setRules({ noBack: r.noBack, repeat: r.repeat });
     }
     if (mode !== "off" && !ruleToastShown) {
@@ -1027,6 +1062,7 @@
     const ctx = contextOf(A);
     if (ctx !== themedCtx) applyTheme(ctx); // chaque type de partie a ses couleurs
     applyRules(A, ctx); // règles optionnelles du type de partie
+    labelBoard(A);
     if (A.fresh()) stacks[A.mode].length = 0; // nouvelle partie : plus rien à annuler
 
     recordMotion(A);
@@ -1137,6 +1173,8 @@
     if (ruleSelect) ruleSelect.value = profiles[settings.tab].rules.noBack || "off";
     const repeatSelect = $("#repeatSelect");
     if (repeatSelect) repeatSelect.value = profiles[settings.tab].rules.repeat || "on";
+    const sizeSelect = $("#sizeSelect");
+    if (sizeSelect) sizeSelect.value = String(profiles[settings.tab].rules.pieces === 48 ? 48 : 24);
     const note = $("#settingsNote");
     if (note) note.hidden = settings.tab !== "online";
   }
@@ -1171,6 +1209,21 @@
       });
       ruleSelect.addEventListener("change", () => {
         profiles[settings.tab].rules.noBack = ruleSelect.value;
+        saveSettings();
+      });
+    }
+
+    const sizeSelect = $("#sizeSelect");
+    if (sizeSelect) {
+      sizeSelect.innerHTML = "";
+      PIECE_OPTIONS.forEach(([value, label]) => {
+        const option = document.createElement("option");
+        option.value = String(value);
+        option.textContent = label;
+        sizeSelect.appendChild(option);
+      });
+      sizeSelect.addEventListener("change", () => {
+        profiles[settings.tab].rules.pieces = Number(sizeSelect.value) === 48 ? 48 : 24;
         saveSettings();
       });
     }
@@ -1242,7 +1295,8 @@
     getTurnLimit: ctx => Number(profiles[ctx] && profiles[ctx].timer) || 0,
     getRules: ctx => ({
       noBack: (profiles[ctx] && profiles[ctx].rules.noBack) || "off",
-      repeat: (profiles[ctx] && profiles[ctx].rules.repeat) || "on"
+      repeat: (profiles[ctx] && profiles[ctx].rules.repeat) || "on",
+      pieces: profiles[ctx] && profiles[ctx].rules.pieces === 48 ? 48 : 24
     })
   };
   window.xidataExtras = {
