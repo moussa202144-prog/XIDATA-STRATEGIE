@@ -36,6 +36,7 @@ function saveOnlineState() {
   if (!window.currentRoomCode || applyingOnlineState) return;
 
   const state = {
+    size: SIZE,
     board: board,
     kings: Array.from(kings),
     currentPlayer: currentPlayer,
@@ -96,7 +97,8 @@ function startOnlineGame() {
 
     applyingOnlineState = true;
     try {
-      board = Array.from({ length: 25 }, (_, i) => state.board?.[i] ?? EMPTY);
+      if (state.size && state.size !== SIZE) setBoardSize(state.size); // taille choisie par l'hôte
+      board = Array.from({ length: SIZE * SIZE }, (_, i) => state.board?.[i] ?? EMPTY);
       kings = new Set(state.kings || []);
       currentPlayer = state.currentPlayer;
       captures = {
