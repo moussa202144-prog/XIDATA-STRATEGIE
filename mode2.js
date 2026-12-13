@@ -1,5 +1,5 @@
 (() => {
-  const N=5, B='black', W='white', E=null, center=12;
+  let N=5, center=12, PER=12; const B='black', W='white', E=null; // N : côtés du plateau (5 ou 7), PER : pions par joueur (12 ou 24)
   let board, phase, placing, turn, selected, chain, gameOver, aiMode, aiBusy, captures, lastMove, difficulty, openingMovePending;
   let bonusTimerDuration = 0;
 let bonusTimerInterval = null;
@@ -22,7 +22,7 @@ let bonusOpponent = null;
   const frozen=new Set();
   // Un pion immobilisé ne bouge plus, tant que son propriétaire a un autre pion capable de jouer
   function ownerHasOtherMoves(p,except){
-    for(let j=0;j<25;j++){if(j===except||board[j]!==p||frozen.has(j))continue;if(rawMoves(j).length)return true;}
+    for(let j=0;j<N*N;j++){if(j===except||board[j]!==p||frozen.has(j))continue;if(rawMoves(j).length)return true;}
     return false;
   }
   // Nombre d'allers-retours déjà faits par ce pion si ce coup continue la navette (0 sinon)
@@ -44,7 +44,7 @@ if (bonusTimerInterval) {
   clearInterval(bonusTimerInterval);
   bonusTimerInterval = null;
 }
-  board=Array(25).fill(E); phase='placement'; placing=previousWinner||W; turn=previousWinner||B; selected=null; chain=null;
+  board=Array(N*N).fill(E); phase='placement'; placing=previousWinner||W; turn=previousWinner||B; selected=null; chain=null;
   chainCaptureCount = 0;               
   bonusPending = 0;
 bonusPlayer = null;
@@ -61,12 +61,11 @@ bonusOpponent = null;
   function hasCenterOpeningMove(p=turn){return allMoves(p).some(m=>m.to===center);}
   // Mode 2 : un joueur n'est pas bloqué s'il occupe l'une des quatre
   // cases autour du centre, ou s'il peut capturer en atterrissant au centre.
-  const centerNeighbors=[7,11,13,17];
   function canAvoidBlock(p){
-    if(centerNeighbors.some(i=>board[i]===p))return true;
+    if([center-N,center-1,center+1,center+N].some(i=>board[i]===p))return true;
     return allMoves(p).some(m=>m.to===center&&m.cap!==null);
   }
-  function render(){boardEl.innerHTML='';let dest=new Map();if(selected!==null)for(const m of availableMoves(selected))dest.set(m.to,m.cap!==null);board.forEach((p,i)=>{const b=document.createElement('button');b.type='button';b.className='cell '+((row(i)+col(i))%2?'dark':'light');b.setAttribute('aria-label',p===B?'Pion noir':p===W?'Pion blanc':i===center?'Case centrale vide':'Case vide');if(i===selected)b.classList.add('selected');if(dest.has(i))b.classList.add(dest.get(i)?'capture-destination':'destination');if(i===lastMove)b.classList.add('last-move');if(p===B||p===W){let s=document.createElement('span');s.className='stone '+p;b.append(s);}else{let d=document.createElement('span');d.style.cssText='width:10%;height:10%;border-radius:50%;background:rgba(30,50,30,.24)';b.append(d);}b.onclick=()=>click(i);boardEl.append(b);});blackCount.textContent=board.filter(x=>x===B).length;whiteCount.textContent=board.filter(x=>x===W).length;blackCap.textContent=captures[B];whiteCap.textContent=captures[W];turnEl.textContent=phase==='placement'?`Placement : ${name(placing)}`:`Au tour des ${name(turn)}`;$('#customPhase').textContent=phase==='placement'?'Phase de placement':'Phase de jeu';$('#customHint').textContent=phase==='placement'?`Pions à placer — Blancs : ${12-board.filter(x=>x===W).length} · Noirs : ${12-board.filter(x=>x===B).length}`:'Sélectionnez un pion puis une destination verte. Les captures sont en jaune.';}
+  function render(){boardEl.style.setProperty('--board-size',N);boardEl.innerHTML='';let dest=new Map();if(selected!==null)for(const m of availableMoves(selected))dest.set(m.to,m.cap!==null);board.forEach((p,i)=>{const b=document.createElement('button');b.type='button';b.className='cell '+((row(i)+col(i))%2?'dark':'light');b.setAttribute('aria-label',p===B?'Pion noir':p===W?'Pion blanc':i===center?'Case centrale vide':'Case vide');if(i===selected)b.classList.add('selected');if(dest.has(i))b.classList.add(dest.get(i)?'capture-destination':'destination');if(i===lastMove)b.classList.add('last-move');if(p===B||p===W){let s=document.createElement('span');s.className='stone '+p;b.append(s);}else{let d=document.createElement('span');d.style.cssText='width:10%;height:10%;border-radius:50%;background:rgba(30,50,30,.24)';b.append(d);}b.onclick=()=>click(i);boardEl.append(b);});blackCount.textContent=board.filter(x=>x===B).length;whiteCount.textContent=board.filter(x=>x===W).length;blackCap.textContent=captures[B];whiteCap.textContent=captures[W];turnEl.textContent=phase==='placement'?`Placement : ${name(placing)}`:`Au tour des ${name(turn)}`;$('#customPhase').textContent=phase==='placement'?'Phase de placement':'Phase de jeu';$('#customHint').textContent=phase==='placement'?`Pions à placer — Blancs : ${PER-board.filter(x=>x===W).length} · Noirs : ${PER-board.filter(x=>x===B).length}`:'Sélectionnez un pion puis une destination verte. Les captures sont en jaune.';}
 
 
 function click(i) {
@@ -132,7 +131,7 @@ function click(i) {
     const placed = placing;
     const countBefore = board.filter(x => x === placed).length;
 
-    if (placed === turn && countBefore === 11) {
+    if (placed === turn && countBefore === PER - 1) {
       board[i] = placed;
       const canStart = hasCenterOpeningMove(turn);
       board[i] = E;
@@ -149,8 +148,8 @@ function click(i) {
     const count = board.filter(x => x === placed).length;
 
     if (
-      board.filter(x => x === B).length === 12 &&
-      board.filter(x => x === W).length === 12
+      board.filter(x => x === B).length === PER &&
+      board.filter(x => x === W).length === PER
     ) {
       if (!hasCenterOpeningMove(turn)) {
         finish(
@@ -170,7 +169,7 @@ function click(i) {
       placing = other(placed);
 
       say(
-        `${name(placed)} : pion ${count}/12 placé. À ${name(placing)} de placer un pion.`
+        `${name(placed)} : pion ${count}/${PER} placé. À ${name(placing)} de placer un pion.`
       );
     }
 
@@ -463,10 +462,10 @@ function lockBonusTimerSettings() {
   }
 }
 
-  function scheduleAI(){if(!aiMode||gameOver||aiBusy||turn!==B&&phase==='play'||placing!==B&&phase==='placement')return;aiBusy=true;say('L’ordinateur réfléchit…');setTimeout(()=>{aiBusy=false;if(gameOver)return;if(phase==='placement'){let spots=board.map((x,i)=>x===E&&i!==center?i:-1).filter(i=>i>=0);const starter=turn;const starterCountNow=board.filter(x=>x===starter).length;if(starter===B&&starterCountNow===11)spots=spots.filter(i=>{board[i]=B;const ok=hasCenterOpeningMove();board[i]=E;return ok;});let i=choosePlacement(spots);if(i!==undefined){board[i]=B;let n=board.filter(x=>x===B).length;if(board.filter(x=>x===B).length===12&&board.filter(x=>x===W).length===12){
+  function scheduleAI(){if(!aiMode||gameOver||aiBusy||turn!==B&&phase==='play'||placing!==B&&phase==='placement')return;aiBusy=true;say('L’ordinateur réfléchit…');setTimeout(()=>{aiBusy=false;if(gameOver)return;if(phase==='placement'){let spots=board.map((x,i)=>x===E&&i!==center?i:-1).filter(i=>i>=0);const starter=turn;const starterCountNow=board.filter(x=>x===starter).length;if(starter===B&&starterCountNow===PER-1)spots=spots.filter(i=>{board[i]=B;const ok=hasCenterOpeningMove();board[i]=E;return ok;});let i=choosePlacement(spots);if(i!==undefined){board[i]=B;let n=board.filter(x=>x===B).length;if(board.filter(x=>x===B).length===PER&&board.filter(x=>x===W).length===PER){
   phase='play';
 lockBonusTimerSettings();
-openingMovePending=true;say(`Placement terminé. Les ${name(turn)} commencent.`);}else{placing=W;say(`Noirs : pion ${n}/12 placé. À Blancs de placer un pion.`);}render();if(phase==='play'&&!hasCenterOpeningMove(turn))finish(other(turn),`Les ${name(turn)} ont perdu : aucun déplacement ni aucune capture vers la case centrale n’est possible.`);else if(phase==='play'){openingMovePending=true;if(turn===B)scheduleAI();}}return;}let options=chain!==null?movesFrom(chain).filter(m=>m.cap!==null):allMoves(B);if(openingMovePending)options=options.filter(m=>m.to===center);if(!options.length){finish(W,'Les Noirs sont bloqués.');return;}let m=chooseMove(options);play(m);},450);}
+openingMovePending=true;say(`Placement terminé. Les ${name(turn)} commencent.`);}else{placing=W;say(`Noirs : pion ${n}/${PER} placé. À Blancs de placer un pion.`);}render();if(phase==='play'&&!hasCenterOpeningMove(turn))finish(other(turn),`Les ${name(turn)} ont perdu : aucun déplacement ni aucune capture vers la case centrale n’est possible.`);else if(phase==='play'){openingMovePending=true;if(turn===B)scheduleAI();}}return;}let options=chain!==null?movesFrom(chain).filter(m=>m.cap!==null):allMoves(B);if(openingMovePending)options=options.filter(m=>m.to===center);if(!options.length){finish(W,'Les Noirs sont bloqués.');return;}let m=chooseMove(options);play(m);},450);}
   $('#customRestart').onclick=reset;$('#customPlayAgain').onclick=reset;$('#customOpponent').onchange=e=>{aiMode=e.target.value==='ai';$('#customDifficultyWrap').classList.toggle('hidden',!aiMode);$('#customDifficulty').classList.toggle('hidden',!aiMode);reset();};$('#customDifficulty').onchange=reset;
   $('#bonusTimerMode').onchange = reset;
   function choosePlacement(spots) {
@@ -483,7 +482,7 @@ openingMovePending=true;say(`Placement terminé. Les ${name(turn)} commencent.`)
     const c = col(i);
 
     // Favoriser les positions proches du centre
-    const centerDistance = Math.abs(r - 2) + Math.abs(c - 2);
+    const centerDistance = Math.abs(r - (N-1)/2) + Math.abs(c - (N-1)/2);
     score += (8 - centerDistance) * (difficulty === 'hard' ? 5 : 2);
 
     // Éviter de placer un pion directement exposé
@@ -544,15 +543,15 @@ for (const [dr, dc] of dirs) {
 
     // 2. Favoriser les positions centrales
     const distance =
-      Math.abs(row(m.to) - 2) +
-      Math.abs(col(m.to) - 2);
+      Math.abs(row(m.to) - (N-1)/2) +
+      Math.abs(col(m.to) - (N-1)/2);
 
     score += (8 - distance) * 5;
 
     // 3. Évaluer les possibilités de capture adverses
     let danger = 0;
 
-    for (let i = 0; i < 25; i++) {
+    for (let i = 0; i < N*N; i++) {
       if (simulated[i] !== opponent) continue;
 
       const r = row(i);
@@ -580,7 +579,7 @@ for (const [dr, dc] of dirs) {
     // 4. Favoriser les déplacements qui gardent des possibilités
     let mobility = 0;
 
-    for (let i = 0; i < 25; i++) {
+    for (let i = 0; i < N*N; i++) {
       if (simulated[i] !== B) continue;
 
       for (const [dr, dc] of dirs) {
@@ -614,11 +613,13 @@ for (const [dr, dc] of dirs) {
   // ---- Jeu en ligne : accès à l'état du jeu pour mode2-online.js ----
   window.__mode2 = {
     get: () => ({
-      board, phase, placing, turn, chain, gameOver, captures, lastMove,
+      size: N, board, phase, placing, turn, chain, gameOver, captures, lastMove,
       openingMovePending, chainCaptureCount, bonusPending, bonusPlayer,
       bonusOpponent, previousWinner, bonusTimerDuration
     }),
     set: s => {
+      const n = s.size || Math.round(Math.sqrt(s.board.length)) || 5;
+      if (n !== N) { N = n === 7 ? 7 : 5; center = (N * N - 1) / 2; PER = center; frozen.clear(); }
       board = s.board.slice();
       phase = s.phase;
       placing = s.placing;
@@ -640,6 +641,9 @@ for (const [dr, dc] of dirs) {
       if (timerSelect) timerSelect.value = String(bonusTimerDuration);
       if (phase === 'play') lockBonusTimerSettings();
     },
+    // Taille du plateau : 5 (24 pions) ou 7 (48 pions) ; relance une partie neuve
+    setSize: n => { N = n === 7 ? 7 : 5; center = (N * N - 1) / 2; PER = center; frozen.clear(); reset(); },
+    getSize: () => N,
     setRules: r => { backRule = (r && r.noBack) || 'off'; repeatRule = (r && r.repeat) === 'on' ? 'on' : 'off'; },
     getRules: () => ({ noBack: backRule, repeat: repeatRule }),
     // Pions immobilisés (liste d'indices) et test "le propriétaire a-t-il un autre pion mobile ?"
@@ -664,7 +668,7 @@ for (const [dr, dc] of dirs) {
       if (gameOver) return null;
       const me = color || (phase === 'placement' ? placing : turn);
       const enemy = other(me);
-      const near = i => 8 - Math.abs(row(i) - 2) - Math.abs(col(i) - 2);
+      const near = i => 8 - Math.abs(row(i) - (N-1)/2) - Math.abs(col(i) - (N-1)/2);
       const threatsOn = (state, i, victim) => {
         let count = 0;
         for (const [dr, dc] of dirs) {
@@ -688,7 +692,7 @@ for (const [dr, dc] of dirs) {
       // Placement
       if (phase === 'placement') {
         let spots = board.map((x, i) => (x === E && i !== center ? i : -1)).filter(i => i >= 0);
-        if (me === turn && board.filter(x => x === me).length === 11) {
+        if (me === turn && board.filter(x => x === me).length === PER - 1) {
           spots = spots.filter(i => { board[i] = me; const ok = hasCenterOpeningMove(turn); board[i] = E; return ok; });
         }
         if (!spots.length) return null;
@@ -720,10 +724,10 @@ for (const [dr, dc] of dirs) {
         if (m.cap !== null) { sim[m.cap] = E; score += 100; }
         score += near(m.to) * 5;
         let danger = 0;
-        for (let i = 0; i < 25; i++) if (sim[i] === enemy) danger += threatsOn(sim, i, me);
+        for (let i = 0; i < N*N; i++) if (sim[i] === enemy) danger += threatsOn(sim, i, me);
         score -= danger * 35;
         let mobility = 0;
-        for (let i = 0; i < 25; i++) {
+        for (let i = 0; i < N*N; i++) {
           if (sim[i] !== me) continue;
           for (const [dr, dc] of dirs) {
             const rr = row(i) + dr, cc = col(i) + dc;
