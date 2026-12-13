@@ -404,3 +404,9 @@ button.coin-chip:active { transform: translateY(2px); box-shadow: none; }
 }
 #boardAnnounce.tone-freeze .ann-card { border-color: #7fd3ff; }
 #boardAnnounce.tone-freeze .ann-text { text-shadow: 0 4px 0 #1d6a8f, 0 10px 18px rgba(0, 0, 0, 0.55); }
+
+/* ---------- Plateau 5×5 ou 7×7 (24 ou 48 pions) ---------- */
+body .board {
+  grid-template-columns: repeat(var(--board-size, 5), minmax(0, 1fr)) !important;
+  grid-template-rows: repeat(var(--board-size, 5), minmax(0, 1fr)) !important;
+}
