@@ -18,7 +18,8 @@
   // Représentation unique de l'état (même ordre, mêmes valeurs par défaut)
   function pack(s) {
     return {
-      board: Array.from({ length: 25 }, (_, i) => s.board?.[i] ?? null),
+      size: s.size || 5,
+      board: Array.from({ length: (s.size || 5) * (s.size || 5) }, (_, i) => s.board?.[i] ?? null),
       phase: s.phase ?? "placement",
       placing: s.placing ?? null,
       turn: s.turn ?? null,
