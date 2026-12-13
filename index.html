@@ -119,6 +119,10 @@
       <h3>⏳ Temps de réflexion par tour</h3>
       <select id="timerSelect" class="mode-select"></select>
 
+      <h3>♟️ Nombre de pions</h3>
+      <select id="sizeSelect" class="mode-select"></select>
+      <p class="setting-note">24 pions : plateau 5×5. 48 pions : plateau 7×7, avec 24 pions par joueur et la case centrale libre. S'applique à la prochaine partie, au Mode 1 comme au Mode 2.</p>
+
       <h3>📏 Règle : retour arrière</h3>
       <select id="ruleSelect" class="mode-select"></select>
       <p class="setting-note">Les règles s'appliquent à la prochaine partie. Un pion ne peut alors aller qu'en avant, à gauche ou à droite.</p>
@@ -338,21 +342,21 @@
           <li>Le roi peut se déplacer sans capture sur plusieurs cases libres, horizontalement ou verticalement. Il peut aussi capturer de près ou de loin en sautant un pion adverse et en atterrissant sur une case vide derrière lui.</li>
           <li>La capture est obligatoire si elle est possible, mais le maximum de captures n’est pas imposé : vous choisissez librement parmi les captures disponibles. Si vous commencez une chaîne avec ce pion, vous devez la terminer jusqu’à sa destination finale.</li>
           <li><strong>Sanction :</strong> si vous faites un déplacement normal alors qu'une capture était possible, l'adversaire choisit et retire un pion qui pouvait capturer.</li>
-          <li>Gagnez en capturant les 12 pions adverses ou en bloquant tous les mouvements légaux adverses.</li>
+          <li>Gagnez en capturant tous les pions adverses (12, ou 24 avec l'option 48 pions) ou en bloquant tous les mouvements légaux adverses.</li>
         </ol>
       </section>
 
       <section id="rulesCustom" class="rules-card hidden">
         <p class="eyebrow">MODE 2 — PERSONNALISÉ</p>
         <ol>
-          <li>Chaque joueur place 12 pions à tour de rôle. La case centrale reste vide.</li>
+          <li>Chaque joueur place ses pions (12, ou 24 avec l'option 48 pions) à tour de rôle. La case centrale reste vide.</li>
           <li>Les Noirs commencent après le placement.</li>
           <li>Aucun roi : tous les pions gardent le même mouvement.</li>
           <li>Déplacement d’une case horizontalement ou verticalement vers une case vide.</li>
           <li>Capture en sautant un pion adverse adjacent vers la case libre derrière.</li>
           <li>La capture est facultative. Pour chaque pion capturé, un pion adverse supplémentaire doit être retiré au choix du joueur. L'ordinateur choisit automatiquement.</li>
           <li>Si vous commencez une chaîne de captures avec un pion, vous devez la terminer jusqu’à sa destination finale.</li>
-          <li>Gagnez en capturant les 12 pions adverses.</li>
+          <li>Gagnez en capturant tous les pions adverses.</li>
         </ol>
       </section>
 
