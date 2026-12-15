@@ -1,8 +1,17 @@
-SIZE = 5;
+// Mode 1 : Classique. Plateau 5×5 (24 pions) ou 7×7 (48 pions) selon l'option choisie dans les réglages.
+let SIZE = 5;
+let CELLS = 25;
 const EMPTY = null;
 const BLACK = "black";
 const WHITE = "white";
-const WIN_CAPTURES = 12;
+let WIN_CAPTURES = 12; // nombre de pions par joueur (moitié des cases, sans la case centrale)
+
+// Change la taille du plateau : 5 (24 pions) ou 7 (48 pions). Appeler newGame() ensuite.
+function setBoardSize(n) {
+  SIZE = n === 7 ? 7 : 5;
+  CELLS = SIZE * SIZE;
+  WIN_CAPTURES = (CELLS - 1) / 2;
+}
 
 let board = [];
 let kings = new Set();
@@ -53,9 +62,10 @@ function directions(i) {
 function newGame() {
   if (window.currentRoomCode && window.currentRoomRole === "guest") { endModal.classList.add("hidden"); setStatus("Seul l'hôte peut lancer une nouvelle partie."); return; }
   aiThinking = false;
-  board = Array(25).fill(EMPTY);
-  for (let i = 0; i < 12; i++) board[i] = BLACK;
-  for (let i = 13; i < 25; i++) board[i] = WHITE;
+  const half = (CELLS - 1) / 2;
+  board = Array(CELLS).fill(EMPTY);
+  for (let i = 0; i < half; i++) board[i] = BLACK;
+  for (let i = half + 1; i < CELLS; i++) board[i] = WHITE;
   kings = new Set();
   currentPlayer = previousWinner || WHITE;
   captures = { black: 0, white: 0 };
@@ -283,8 +293,9 @@ function legalMovesForPlayer(player) {
 
 function setStatus(message) { statusText.textContent = message; }
 
-
 function render() {
+  boardEl.style.setProperty("--board-size", String(SIZE)); // nombre de colonnes (5 ou 7)
+  boardEl.setAttribute("aria-label", `Plateau de jeu ${SIZE} par ${SIZE}`);
   boardEl.innerHTML = "";
 
   const destinations = selected === null ? [] : legalMovesFrom(selected);
@@ -353,6 +364,7 @@ function render() {
 
 
 function handleCell(index) {
+  if (window.currentRoomCode && !window.onlineGameStarted) { setStatus("En attente d'un adversaire…"); return; }
   if (window.currentRoomCode) {
     const myColor =
       window.currentRoomRole === "host" ? WHITE : BLACK;
@@ -462,7 +474,7 @@ function commitMove(move) {
     if (captures[player] >= WIN_CAPTURES) {
       finishGame(
         player,
-        `${playerName(player)} gagnent en capturant les 12 pions adverses !`
+        `${playerName(player)} gagnent en capturant les ${WIN_CAPTURES} pions adverses !`
       );
       return;
     }
@@ -498,7 +510,7 @@ function commitMove(move) {
         if (captures[enemy] >= WIN_CAPTURES) {
           finishGame(
             enemy,
-            `${playerName(enemy)} gagnent : les 12 pions adverses ont été capturés.`
+            `${playerName(enemy)} gagnent : les ${WIN_CAPTURES} pions adverses ont été capturés.`
           );
           return;
         }
@@ -510,11 +522,9 @@ function commitMove(move) {
         );
       } else {
         pendingSanction = { offender: player, beneficiary: enemy, candidates };
-currentPlayer = enemy;
-selected = null;
-saveOnlineState();
         currentPlayer = enemy;
         selected = null;
+        saveOnlineState();
 
         setStatus(
           "Capture refusée : touchez sur le plateau un pion encadré en jaune pour le retirer."
@@ -539,14 +549,14 @@ function applySanction(index) {
   const { offender, beneficiary } = pendingSanction;
   board[index] = EMPTY; kings.delete(index); captures[beneficiary]++;
   pendingSanction = null; sanctionBox.classList.add("hidden"); sanctionChoices.innerHTML = "";
-  if (captures[beneficiary] >= WIN_CAPTURES) { finishGame(beneficiary, `${playerName(beneficiary)} gagnent : les 12 pions adverses ont été capturés.`); return; }
+  if (captures[beneficiary] >= WIN_CAPTURES) { finishGame(beneficiary, `${playerName(beneficiary)} gagnent : les ${WIN_CAPTURES} pions adverses ont été capturés.`); return; }
   endTurn(offender, beneficiary, `Sanction appliquée : un pion pouvant capturer a été retiré.`);
 }
 function endTurn(lastPlayer, nextPlayer, message) {
   chainPiece = null; chainPlayer = null; selected = null;
   const box = document.querySelector("#chainBox"); if (box) box.classList.add("hidden");
-  if (captures[lastPlayer] >= WIN_CAPTURES) { finishGame(lastPlayer, `${playerName(lastPlayer)} gagnent en capturant les 12 pions adverses !`); return; }
-  if (captures[nextPlayer] >= WIN_CAPTURES) { finishGame(nextPlayer, `${playerName(nextPlayer)} gagnent en capturant les 12 pions adverses !`); return; }
+  if (captures[lastPlayer] >= WIN_CAPTURES) { finishGame(lastPlayer, `${playerName(lastPlayer)} gagnent en capturant les ${WIN_CAPTURES} pions adverses !`); return; }
+  if (captures[nextPlayer] >= WIN_CAPTURES) { finishGame(nextPlayer, `${playerName(nextPlayer)} gagnent en capturant les ${WIN_CAPTURES} pions adverses !`); return; }
   currentPlayer = nextPlayer;
 saveOnlineState();
   if (allMoves(currentPlayer).length === 0) { finishGame(lastPlayer, `${playerName(lastPlayer)} gagnent : l'adversaire est bloqué.`); return; }
@@ -823,6 +833,7 @@ function getAiLegalMovesOnBoard(state, kingSet, player) {
 
 function evaluateAiBoard(state, kingSet) {
   let score = 0;
+  const mid = (SIZE - 1) / 2; // centre du plateau
 
   state.forEach((piece, index) => {
     if (!piece) return;
@@ -840,9 +851,9 @@ function evaluateAiBoard(state, kingSet) {
     }
 
     const distance =
-      Math.abs(row - 2) + Math.abs(col - 2);
+      Math.abs(row - mid) + Math.abs(col - mid);
 
-    value += (4 - distance) * 3;
+    value += (2 * mid - distance) * 3;
 
     score += piece === BLACK ? value : -value;
   });
