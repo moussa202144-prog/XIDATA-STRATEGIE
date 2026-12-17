@@ -376,3 +376,171 @@ input:disabled {
   cursor: not-allowed;
 }
 #leaveRoomBtn { margin-top: 8px; }
+
+/* =====================================================
+   XIDATA XOORE — GRAND PLATEAU MOBILE
+   Version : 2026
+   Objectif : agrandir le plateau et séparer les commandes
+   ===================================================== */
+
+@media (max-width: 760px) {
+
+  /* 1. Organisation générale de l'écran */
+  .app {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 100%;
+    padding-left: max(8px, env(safe-area-inset-left));
+    padding-right: max(8px, env(safe-area-inset-right));
+    padding-top: 8px;
+  }
+
+  /* 2. Barre supérieure */
+  .game-topbar {
+    order: 0;
+    width: 100%;
+    flex-shrink: 0;
+  }
+
+  #gameBanner {
+    order: 1;
+  }
+
+  /* 3. Chronomètre et joueur actuel */
+  #turnBar {
+    order: 2;
+    width: 100%;
+  }
+
+  /* 4. Aplatir les conteneurs du jeu classique */
+  #classicGame:not(.hidden),
+  #classicGame .game-layout {
+    display: contents;
+  }
+
+  /* 5. Aplatir les conteneurs du mode personnalisé */
+  #customGame:not(.hidden),
+  #customGame .custom-main {
+    display: contents;
+  }
+
+  /* 6. Le panneau du plateau arrive en premier */
+  .board-panel {
+    order: 3;
+    width: 100%;
+    min-width: 0;
+    padding: 8px;
+    margin: 0;
+  }
+
+  /* 7. Agrandir le plateau */
+  .board {
+    display: grid;
+    width: 100%;
+    max-width: 680px;
+    aspect-ratio: 1 / 1;
+    height: auto;
+    margin: 0 auto;
+    padding: 8px;
+    gap: clamp(3px, 1.1vw, 6px);
+    box-sizing: border-box;
+    touch-action: manipulation;
+  }
+
+  /* Les cases occupent toute la surface disponible */
+  .board .cell {
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  /* Pions adaptés aux cases agrandies */
+  .board .stone {
+    width: 78%;
+    height: 78%;
+  }
+
+  /* 8. Commandes Indice et Annuler sous le plateau */
+  #aiActions:not([hidden]) {
+    order: 4;
+    display: flex;
+    width: 100%;
+    justify-content: center;
+    align-items: stretch;
+    gap: 14px;
+    padding: 12px 4px;
+    margin: 0;
+  }
+
+  #aiActions .action-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 190px;
+  }
+
+  /* 9. Tour actuel et scores sous les commandes */
+  .side-panel {
+    order: 5;
+    display: grid;
+    width: 100%;
+    gap: 12px;
+    margin-top: 4px;
+  }
+
+  .status-card,
+  .score-card {
+    width: 100%;
+    min-width: 0;
+  }
+
+  /* 10. Informations finales */
+  .fine-print {
+    text-align: center;
+  }
+
+  footer {
+    order: 6;
+    width: 100%;
+    margin-top: 12px;
+  }
+
+  /* 11. En-tête du plateau */
+  .board-heading {
+    align-items: flex-start;
+    margin-bottom: 10px;
+  }
+
+  .heading-actions {
+    justify-content: flex-start;
+  }
+
+  /* 12. Mode personnalisé */
+  #customGame .side-panel {
+    order: 5;
+  }
+
+  #customGame .board-panel {
+    order: 3;
+  }
+
+  /* 13. Texte sous le plateau */
+  .board-tip {
+    margin-top: 10px;
+    text-align: center;
+    line-height: 1.5;
+  }
+}
+
+/* Tablettes */
+@media (min-width: 421px) and (max-width: 760px) {
+  .board-panel {
+    padding: 12px;
+  }
+
+  .board {
+    max-width: 680px;
+  }
+}
+
